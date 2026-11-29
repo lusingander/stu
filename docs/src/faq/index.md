@@ -6,7 +6,7 @@
   - Are your AWS credentials configured properly?
     - This includes checking `~/.aws/credentials`, environment variables, or any credential provider chain used by the AWS CLI.
   - Are the necessary permissions set correctly?
-    - This includes IAM policies, roles, and bucket policies that allow operations like `s3:ListBucket` or `s3:GetObject`.
+    - For the permissions each operation requires, see [S3 Permissions](../getting-started/s3-permissions.md).
   - If you're using an S3-compatible service:
     - Is the `endpoint-url` set correctly?
     - Are you using the appropriate `path-style` access setting?

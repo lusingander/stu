@@ -37,6 +37,8 @@ This is useful if you are only interested in or have permissions to a specific b
 stu --bucket bar-bucket
 ```
 
+For an IAM policy example, see [S3 Permissions](./s3-permissions.md#single-bucket-policy-example).
+
 ## -P, --prefix \<PREFIX\>
 
 Specifies an object prefix.
