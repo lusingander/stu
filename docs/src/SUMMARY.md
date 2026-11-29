@@ -4,6 +4,7 @@
 - [Getting Started](./getting-started/index.md)
   - [Installation](./getting-started/installation.md)
   - [Basic Usage](./getting-started/basic-usage.md)
+  - [S3 Permissions](./getting-started/s3-permissions.md)
   - [Command Line Options](./getting-started/command-line-options.md)
 - [Configurations](./configurations/index.md)
   - [Config File Format](./configurations/config-file-format.md)
