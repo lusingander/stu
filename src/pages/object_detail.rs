@@ -548,34 +548,28 @@ fn build_detail_content_lines(
     ui_config: &UiConfig,
     env: &Environment,
 ) -> Vec<Line<'static>> {
-    let details = [
-        ("Name:", &detail.name),
-        ("Size:", &format_size_byte(detail.size_byte)),
-        (
-            "Last Modified:",
-            &format_datetime(
-                &detail.last_modified,
-                &ui_config.object_detail.date_format,
-                env.fix_dynamic_values,
-            ),
-        ),
-        ("ETag:", &detail.e_tag),
-        ("Content-Type:", &detail.content_type),
-        ("Storage class:", &detail.storage_class),
-    ]
-    .iter()
-    .filter_map(|(label, value)| {
-        if value.is_empty() {
-            None
-        } else {
-            let lines = vec![
-                Line::from(label.add_modifier(Modifier::BOLD)),
+    let mut details = Vec::new();
+    let mut add_field = |label: &str, value: &str| {
+        if !value.is_empty() {
+            details.push(vec![
+                Line::from(format!("{label}:").bold()),
                 Line::from(format!(" {value}")),
-            ];
-            Some(lines)
+            ]);
         }
-    })
-    .collect();
+    };
+    add_field("Name", &detail.name);
+    add_field("Size", &format_size_byte(detail.size_byte));
+    add_field(
+        "Last Modified",
+        &format_datetime(
+            &detail.last_modified,
+            &ui_config.object_detail.date_format,
+            env.fix_dynamic_values,
+        ),
+    );
+    add_field("ETag", &detail.e_tag);
+    add_field("Content-Type", &detail.content_type);
+    add_field("Storage class", &detail.storage_class);
 
     flatten_with_empty_lines(details)
 }
