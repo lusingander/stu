@@ -201,6 +201,12 @@ impl Client {
         let last_modified = convert_datetime(output.last_modified().unwrap());
         let e_tag = output.e_tag().unwrap().trim_matches('"').to_string();
         let http_headers = object_http_headers(&output);
+        let user_metadata = output
+            .metadata()
+            .into_iter()
+            .flatten()
+            .map(|(key, value)| (key.clone(), value.clone()))
+            .collect();
         let storage_class = output
             .storage_class()
             .map_or("", |s| s.as_str())
@@ -215,6 +221,7 @@ impl Client {
             last_modified,
             e_tag,
             http_headers,
+            user_metadata,
             storage_class,
             key,
             s3_uri,

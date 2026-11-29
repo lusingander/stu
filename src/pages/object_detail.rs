@@ -573,6 +573,14 @@ fn build_detail_content_lines(
     }
     add_field("Storage class", &detail.storage_class);
 
+    if !detail.user_metadata.is_empty() {
+        let mut lines = vec![Line::from("User metadata:".bold())];
+        for (key, value) in &detail.user_metadata {
+            lines.push(Line::from(format!(" {key} = {value}")));
+        }
+        details.push(lines);
+    }
+
     flatten_with_empty_lines(details)
 }
 
@@ -815,6 +823,40 @@ mod tests {
     use super::*;
     use chrono::{DateTime, Local, NaiveDateTime};
     use ratatui::{backend::TestBackend, buffer::Buffer, crossterm::event::KeyCode, Terminal};
+
+    #[test]
+    fn detail_appends_sorted_user_metadata_when_present() {
+        let (_, mut detail, _, _) = fixtures();
+        let ctx = AppContext::default();
+        let fields = build_detail_content_lines(&detail, &ctx.config.ui, &ctx.env);
+        assert_eq!(fields.last().unwrap().to_string(), " STANDARD");
+        assert!(!fields
+            .iter()
+            .any(|line| line.to_string() == "User metadata:"));
+
+        for (key, value) in [
+            ("source", "billing"),
+            ("mtime", "1731830400.123"),
+            ("flag", ""),
+        ] {
+            detail.user_metadata.insert(key.into(), value.into());
+        }
+        let lines = build_detail_content_lines(&detail, &ctx.config.ui, &ctx.env);
+        assert_eq!(&lines[..fields.len()], fields);
+        assert_eq!(
+            lines[fields.len()..]
+                .iter()
+                .map(Line::to_string)
+                .collect::<Vec<_>>(),
+            [
+                "",
+                "User metadata:",
+                " flag = ",
+                " mtime = 1731830400.123",
+                " source = billing"
+            ]
+        );
+    }
 
     #[tokio::test]
     async fn test_render_detail_tab() -> Result<(), core::convert::Infallible> {
@@ -1338,6 +1380,7 @@ mod tests {
             last_modified: parse_datetime("2024-01-02 13:01:02"),
             e_tag: "bef684de-a260-48a4-8178-8a535ecccadb".to_string(),
             http_headers: vec![("Content-Type", "text/plain".to_string())],
+            user_metadata: Default::default(),
             storage_class: "STANDARD".to_string(),
             key: "file1".to_string(),
             s3_uri: "s3://bucket-1/file1".to_string(),

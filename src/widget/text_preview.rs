@@ -582,6 +582,7 @@ mod tests {
             last_modified: chrono::Local::now(),
             e_tag: String::new(),
             http_headers: Vec::new(),
+            user_metadata: Default::default(),
             storage_class: String::new(),
             key: "preview.txt".into(),
             s3_uri: String::new(),
