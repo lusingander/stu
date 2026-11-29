@@ -1,6 +1,8 @@
 # Object Detail
 
 - Show object details
+  - View HTTP headers such as `Content-Encoding`, `Cache-Control`, and `Expires`
+  - View user-defined metadata, including `mtime` when stored by tools such as rclone
 - Copy the resource name of the selected object to the clipboard
 - Download object
   - Download a single selected object
