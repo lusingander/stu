@@ -19,7 +19,7 @@ use tokio::time::{sleep, timeout};
 
 pub struct Storage {
     pub endpoint: String,
-    client: aws_sdk_s3::Client,
+    pub client: aws_sdk_s3::Client,
     _container: ContainerAsync<GenericImage>,
 }
 

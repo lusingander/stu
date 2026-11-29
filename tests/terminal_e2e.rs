@@ -95,6 +95,33 @@ async fn browses_previews_and_downloads_without_a_config_file() -> Result<()> {
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn shows_stored_headers_and_user_metadata_in_object_details() -> Result<()> {
+    let storage = Storage::new(&["stu-metadata"]).await?;
+    storage
+        .client
+        .put_object()
+        .bucket("stu-metadata")
+        .key("report.json")
+        .content_type("application/json")
+        .cache_control("no-store")
+        .metadata("mtime", "1731830400.123456789")
+        .body(b"{}".to_vec().into())
+        .send()
+        .await?;
+
+    let mut app = TestApp::spawn(&storage.endpoint, &[])?;
+    app.terminal
+        .wait_until(|screen| selected_item(screen, "report.json"))?;
+    app.terminal.send(Key::Enter)?;
+    app.terminal.wait_until(|screen| {
+        screen.contains("Cache-Control:")
+            && screen.contains("no-store")
+            && screen.contains("mtime = 1731830400.123456789")
+    })?;
+    app.quit()
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn returns_from_an_empty_bucket_and_opens_an_object_in_another_bucket() -> Result<()> {
     let storage = Storage::new(&["stu-empty", "stu-populated"]).await?;
     storage
