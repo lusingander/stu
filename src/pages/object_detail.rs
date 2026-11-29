@@ -568,7 +568,9 @@ fn build_detail_content_lines(
         ),
     );
     add_field("ETag", &detail.e_tag);
-    add_field("Content-Type", &detail.content_type);
+    for (name, value) in &detail.http_headers {
+        add_field(name, value);
+    }
     add_field("Storage class", &detail.storage_class);
 
     flatten_with_empty_lines(details)
@@ -1335,7 +1337,7 @@ mod tests {
             size_byte: 1024 + 10,
             last_modified: parse_datetime("2024-01-02 13:01:02"),
             e_tag: "bef684de-a260-48a4-8178-8a535ecccadb".to_string(),
-            content_type: "text/plain".to_string(),
+            http_headers: vec![("Content-Type", "text/plain".to_string())],
             storage_class: "STANDARD".to_string(),
             key: "file1".to_string(),
             s3_uri: "s3://bucket-1/file1".to_string(),

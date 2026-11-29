@@ -7,7 +7,10 @@ use aws_config::{default_provider::region, meta::region::RegionProviderChain, Be
 use aws_sdk_s3::{
     config::Region,
     error::SdkError,
-    operation::list_objects_v2::{ListObjectsV2Error, ListObjectsV2Output},
+    operation::{
+        head_object::HeadObjectOutput,
+        list_objects_v2::{ListObjectsV2Error, ListObjectsV2Output},
+    },
 };
 use chrono::TimeZone;
 
@@ -197,7 +200,7 @@ impl Client {
         let size_byte = output.content_length().unwrap() as usize;
         let last_modified = convert_datetime(output.last_modified().unwrap());
         let e_tag = output.e_tag().unwrap().trim_matches('"').to_string();
-        let content_type = output.content_type().unwrap().to_string();
+        let http_headers = object_http_headers(&output);
         let storage_class = output
             .storage_class()
             .map_or("", |s| s.as_str())
@@ -211,7 +214,7 @@ impl Client {
             size_byte,
             last_modified,
             e_tag,
-            content_type,
+            http_headers,
             storage_class,
             key,
             s3_uri,
@@ -356,6 +359,20 @@ impl Client {
     }
 }
 
+fn object_http_headers(output: &HeadObjectOutput) -> Vec<(&'static str, String)> {
+    [
+        ("Content-Type", output.content_type()),
+        ("Content-Encoding", output.content_encoding()),
+        ("Content-Disposition", output.content_disposition()),
+        ("Content-Language", output.content_language()),
+        ("Cache-Control", output.cache_control()),
+        ("Expires", output.expires_string()),
+    ]
+    .into_iter()
+    .filter_map(|(name, value)| value.map(|value| (name, value.to_owned())))
+    .collect()
+}
+
 fn objects_output_to_dirs(
     region: &str,
     bucket: &str,
@@ -457,4 +474,46 @@ fn build_object_arn(bucket: &str, key: &str) -> String {
 
 fn build_object_url(region: &str, bucket: &str, key: &str) -> String {
     format!("https://{bucket}.s3.{region}.amazonaws.com/{key}")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn object_headers_preserve_values_in_display_order() {
+        let output = HeadObjectOutput::builder()
+            .content_type("application/json")
+            .content_encoding("gzip")
+            .content_disposition(r#"attachment; filename="report.json""#)
+            .content_language("ja")
+            .cache_control("public, max-age=3600")
+            .expires_string("Sun, 29 Nov 2026 12:00:00 GMT")
+            .build();
+
+        assert_eq!(
+            object_http_headers(&output),
+            [
+                ("Content-Type", "application/json"),
+                ("Content-Encoding", "gzip"),
+                (
+                    "Content-Disposition",
+                    r#"attachment; filename="report.json""#
+                ),
+                ("Content-Language", "ja"),
+                ("Cache-Control", "public, max-age=3600"),
+                ("Expires", "Sun, 29 Nov 2026 12:00:00 GMT"),
+            ]
+            .map(|(name, value)| (name, value.to_owned()))
+        );
+    }
+
+    #[test]
+    fn object_headers_can_omit_content_type() {
+        let output = HeadObjectOutput::builder().content_encoding("br").build();
+        assert_eq!(
+            object_http_headers(&output),
+            [("Content-Encoding", "br".to_owned())]
+        );
+    }
 }

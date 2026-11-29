@@ -69,7 +69,7 @@ pub struct FileDetail {
     pub size_byte: usize,
     pub last_modified: DateTime<Local>,
     pub e_tag: String,
-    pub content_type: String,
+    pub http_headers: Vec<(&'static str, String)>,
     pub storage_class: String,
     pub key: String,
     pub s3_uri: String,

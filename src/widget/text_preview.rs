@@ -581,7 +581,7 @@ mod tests {
             size_byte: object.bytes.len(),
             last_modified: chrono::Local::now(),
             e_tag: String::new(),
-            content_type: "text/plain".into(),
+            http_headers: Vec::new(),
             storage_class: String::new(),
             key: "preview.txt".into(),
             s3_uri: String::new(),
