@@ -1411,8 +1411,10 @@ mod tests {
             "us-east-1".to_string(),
             AddressingStyle::Auto,
             true,
+            None,
         )
-        .await;
+        .await
+        .unwrap();
         let ctx = AppContext::default();
         let mapper = UserEventMapper::default();
         let (tx, rx) = tokio::sync::mpsc::unbounded_channel();

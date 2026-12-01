@@ -1,6 +1,7 @@
 use std::{
     fmt::Debug,
     io::{BufWriter, Write},
+    path::PathBuf,
 };
 
 use aws_config::{default_provider::region, meta::region::RegionProviderChain, BehaviorVersion};
@@ -12,9 +13,11 @@ use aws_sdk_s3::{
         list_objects_v2::{ListObjectsV2Error, ListObjectsV2Output},
     },
 };
+use aws_smithy_http_client::tls::{self, rustls_provider::CryptoMode};
 use chrono::TimeZone;
 
 use crate::{
+    ca_bundle,
     error::{AppError, Result},
     object::{BucketItem, DownloadObjectInfo, FileDetail, FileVersion, ObjectItem},
 };
@@ -56,7 +59,8 @@ impl Client {
         default_region_fallback: String,
         addressing_style: AddressingStyle,
         no_sign_request: bool,
-    ) -> Client {
+        ca_bundle: Option<PathBuf>,
+    ) -> anyhow::Result<Client> {
         let mut region_builder = region::Builder::default();
         if let Some(profile) = &profile {
             region_builder = region_builder.profile_name(profile);
@@ -76,6 +80,13 @@ impl Client {
         if let Some(profile) = &profile {
             config_loader = config_loader.profile_name(profile);
         }
+        if let Some(path) = ca_bundle::load_path(ca_bundle, profile.as_deref()).await? {
+            let http_client = aws_smithy_http_client::Builder::new()
+                .tls_provider(tls::Provider::Rustls(CryptoMode::AwsLc))
+                .tls_context(ca_bundle::tls_context(&path)?)
+                .build_https();
+            config_loader = config_loader.http_client(http_client);
+        }
         let sdk_config = config_loader.load().await;
 
         let config_builder = aws_sdk_s3::config::Builder::from(&sdk_config)
@@ -85,7 +96,7 @@ impl Client {
         let client = aws_sdk_s3::Client::from_conf(config);
         let region = sdk_config.region().unwrap().to_string();
 
-        Client { client, region }
+        Ok(Client { client, region })
     }
 
     pub fn region(&self) -> &str {

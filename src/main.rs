@@ -19,9 +19,7 @@ mod util;
 mod widget;
 
 use clap::{Parser, ValueEnum};
-use event::AppEventType;
-use file::open_or_create_append_file;
-use std::sync::Mutex;
+use std::{path::PathBuf, sync::Mutex};
 use tracing_subscriber::fmt::time::ChronoLocal;
 
 use crate::{
@@ -29,6 +27,8 @@ use crate::{
     client::Client,
     config::Config,
     environment::Environment,
+    event::AppEventType,
+    file::open_or_create_append_file,
     keys::UserEventMapper,
 };
 
@@ -64,6 +64,10 @@ struct Args {
     /// AWS profile name
     #[arg(short, long, value_name = "NAME")]
     profile: Option<String>,
+
+    /// CA certificate bundle in PEM format
+    #[arg(long, value_name = "PATH")]
+    ca_bundle: Option<PathBuf>,
 
     /// Target bucket name
     #[arg(short, long, value_name = "NAME")]
@@ -108,8 +112,9 @@ async fn main() -> anyhow::Result<()> {
         ctx.config.default_region.clone(),
         args.path_style.into(),
         args.no_sign_request,
+        args.ca_bundle,
     )
-    .await;
+    .await?;
 
     let (tx, rx) = event::new();
     let mut app = App::new(mapper, client, ctx, tx.clone());
