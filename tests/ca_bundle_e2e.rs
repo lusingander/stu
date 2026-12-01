@@ -91,3 +91,24 @@ fn assert_tls_error(fixture: &TlsS3Fixture, app: &TestApp, mut terminal: Termina
     assert_eq!(fixture.requests(), 0);
     quit(terminal)
 }
+
+#[rstest]
+#[case::missing(None, "Failed to read CA bundle")]
+#[case::invalid(Some("not a certificate"), "Invalid CA bundle")]
+fn reports_ca_bundle_errors_before_starting_the_ui(
+    #[case] contents: Option<&str>,
+    #[case] message: &str,
+) -> Result<()> {
+    let app = TestApp::new()?;
+    let ca_bundle = app.directory.path().join("invalid.pem");
+    if let Some(contents) = contents {
+        fs::write(&ca_bundle, contents)?;
+    }
+    let mut terminal = app.spawn("https://127.0.0.1:1", &["--ca-bundle", "invalid.pem"], &[])?;
+    assert!(!terminal.wait_exit()?.success());
+    let screen = terminal.screen();
+    assert!(screen.contains(message), "{screen}");
+    assert!(screen.contains("invalid.pem"), "{screen}");
+    assert!(!screen.alternate_screen(), "{screen}");
+    Ok(())
+}
