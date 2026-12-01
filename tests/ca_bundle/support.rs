@@ -129,26 +129,27 @@ impl TestApp {
         Ok(Self { directory })
     }
 
-    pub fn spawn(
-        &self,
-        endpoint: &str,
-        args: &[&str],
-        env: &[(&str, &str)],
-    ) -> Result<Terminal> {
+    pub fn spawn(&self, endpoint: &str, args: &[&str], env: &[(&str, &str)]) -> Result<Terminal> {
         Ok(termlens::bin!(
             "stu",
             size(100, 30),
             current_dir(self.directory.path()),
             env("STU_ROOT_DIR", self.directory.path()),
             env("AWS_CONFIG_FILE", self.directory.path().join("aws-config")),
-            env("AWS_SHARED_CREDENTIALS_FILE", self.directory.path().join("aws-credentials")),
+            env(
+                "AWS_SHARED_CREDENTIALS_FILE",
+                self.directory.path().join("aws-credentials")
+            ),
             env("AWS_EC2_METADATA_DISABLED", "true"),
             env("AWS_MAX_ATTEMPTS", "1"),
             envs(env.iter().copied()),
             args([
-                "--endpoint-url", endpoint,
-                "--region", "us-east-1",
-                "--bucket", "tls-test",
+                "--endpoint-url",
+                endpoint,
+                "--region",
+                "us-east-1",
+                "--bucket",
+                "tls-test",
                 "--no-sign-request",
                 "--debug"
             ]),
