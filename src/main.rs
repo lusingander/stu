@@ -1,4 +1,5 @@
 mod app;
+mod ca_bundle;
 mod client;
 mod color;
 mod config;

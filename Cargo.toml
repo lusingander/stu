@@ -28,6 +28,7 @@ aws-sdk-s3 = { version = "1.161.0", default-features = false, features = [
     "default-https-client",
     "rt-tokio",
 ] }
+aws-smithy-http-client = { version = "1.5.3", default-features = false, features = ["rustls-aws-lc"] }
 chardetng = "1.0.0"
 chrono = "0.4.45"
 clap = { version = "4.6.10", features = ["derive"] }
@@ -70,6 +71,7 @@ ratatui = { version = "0.30.2", default-features = false, features = [
 ratatui-image = { version = "11.1.0", default-features = false, features = [
     "crossterm",
 ] }
+rustls = { version = "0.23.46", default-features = false, features = ["std"] }
 serde = { version = "1.0.229", features = ["derive"] }
 smart-default = "0.7.1"
 syntect = { version = "5.3.0", default-features = false, features = [
