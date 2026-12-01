@@ -60,6 +60,7 @@ Options:
   -r, --region <REGION>     AWS region
   -e, --endpoint-url <URL>  AWS endpoint url
   -p, --profile <NAME>      AWS profile name
+      --ca-bundle <PATH>    CA certificate bundle in PEM format
   -b, --bucket <NAME>       Target bucket name
   -P, --prefix <PREFIX>     Prefix for object keys
       --path-style <TYPE>   Path style type for object paths [default: auto] [possible values: auto, always, never]

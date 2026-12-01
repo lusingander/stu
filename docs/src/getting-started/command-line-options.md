@@ -26,6 +26,32 @@ Specifies the AWS profile name.
 stu --profile foo
 ```
 
+## --ca-bundle \<PATH\>
+
+Specifies a CA certificate bundle in PEM format for HTTPS connections, such as an S3-compatible endpoint using a private CA.
+
+```
+stu --endpoint-url https://s3.example.com --ca-bundle /path/to/ca.pem
+```
+
+The bundle can also be specified with the `AWS_CA_BUNDLE` environment variable or the `ca_bundle` setting in your AWS profile:
+
+```ini
+[profile custom]
+ca_bundle = /path/to/ca.pem
+```
+
+```
+stu --profile custom
+```
+
+The order of precedence is `--ca-bundle`, `AWS_CA_BUNDLE`, then the selected profile's `ca_bundle` setting.
+The profile is selected with `--profile` or `AWS_PROFILE`, falling back to `default`.
+
+The selected bundle replaces the default system CA certificates and is used for both S3 and credential provider connections.
+Include all CA certificates needed for those connections in the bundle.
+If no bundle is specified, the default certificate settings are used.
+
 ## -b, --bucket \<NAME\>
 
 Specify the bucket name.
