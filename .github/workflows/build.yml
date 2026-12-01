@@ -70,6 +70,8 @@ jobs:
         run: cargo clippy --all-targets --all-features -- -D warnings
       - name: Run unit tests
         run: cargo test --bin stu --verbose
+      - name: Run custom CA tests
+        run: cargo test --test ca_bundle_e2e --verbose
 
   e2e:
     runs-on: ubuntu-latest
