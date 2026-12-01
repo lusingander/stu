@@ -14,12 +14,16 @@ enum CaSource {
     Cli,
     Environment,
     Profile,
+    DefaultProfile,
+    EnvironmentProfile,
 }
 
 #[rstest]
 #[case::cli(CaSource::Cli)]
 #[case::environment(CaSource::Environment)]
 #[case::profile(CaSource::Profile)]
+#[case::default_profile(CaSource::DefaultProfile)]
+#[case::environment_profile(CaSource::EnvironmentProfile)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 async fn lists_objects_with_a_custom_ca(#[case] source: CaSource) -> Result<()> {
     let fixture = TlsS3Fixture::start().await?;
@@ -30,18 +34,75 @@ async fn lists_objects_with_a_custom_ca(#[case] source: CaSource) -> Result<()> 
     let (args, env) = match source {
         CaSource::Cli => (vec!["--ca-bundle", ca_bundle], vec![]),
         CaSource::Environment => (vec![], vec![("AWS_CA_BUNDLE", ca_bundle)]),
-        CaSource::Profile => {
+        CaSource::Profile | CaSource::EnvironmentProfile => {
             fs::write(
                 app.directory.path().join("aws-config"),
                 format!(
                     r#"
+[default]
+ca_bundle = missing.pem
+
 [profile custom-ca]
+ca_bundle = {ca_bundle}
+
+[profile other]
+ca_bundle = missing.pem
+"#
+                ),
+            )?;
+            if matches!(source, CaSource::Profile) {
+                (
+                    vec!["--profile", "custom-ca"],
+                    vec![("AWS_PROFILE", "other")],
+                )
+            } else {
+                (vec![], vec![("AWS_PROFILE", "custom-ca")])
+            }
+        }
+        CaSource::DefaultProfile => {
+            fs::write(
+                app.directory.path().join("aws-config"),
+                format!(
+                    r#"
+[default]
 ca_bundle = {ca_bundle}
 "#
                 ),
             )?;
-            (vec!["--profile", "custom-ca"], vec![])
+            (vec![], vec![])
         }
+    };
+    let mut terminal = app.spawn(&fixture.endpoint, &args, &env)?;
+    terminal
+        .wait_until(|screen| screen.contains("tls-ok.txt") && !screen.contains("Loading..."))?;
+    assert!(fixture.requests() > 0);
+    quit(terminal)
+}
+
+#[rstest]
+#[case::cli_over_environment_and_profile(true)]
+#[case::environment_over_profile(false)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn uses_the_highest_priority_ca_bundle(#[case] cli_override: bool) -> Result<()> {
+    let fixture = TlsS3Fixture::start().await?;
+    let app = TestApp::new()?;
+    let ca_bundle = app.directory.path().join("ca.pem");
+    fs::write(&ca_bundle, &fixture.ca_pem)?;
+    fs::write(
+        app.directory.path().join("aws-config"),
+        r#"
+[default]
+ca_bundle = missing-profile.pem
+"#,
+    )?;
+    let ca_bundle = ca_bundle.to_str().unwrap();
+    let (args, env) = if cli_override {
+        (
+            vec!["--ca-bundle", ca_bundle],
+            vec![("AWS_CA_BUNDLE", "missing-environment.pem")],
+        )
+    } else {
+        (vec![], vec![("AWS_CA_BUNDLE", ca_bundle)])
     };
     let mut terminal = app.spawn(&fixture.endpoint, &args, &env)?;
     terminal
