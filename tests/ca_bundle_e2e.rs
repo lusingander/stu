@@ -5,6 +5,7 @@ use std::fs;
 
 use anyhow::Result;
 use rstest::rstest;
+use termlens::Terminal;
 
 use crate::support::{quit, TestApp, TlsS3Fixture};
 
@@ -46,5 +47,47 @@ ca_bundle = {ca_bundle}
     terminal
         .wait_until(|screen| screen.contains("tls-ok.txt") && !screen.contains("Loading..."))?;
     assert!(fixture.requests() > 0);
+    quit(terminal)
+}
+
+#[rstest]
+#[case::missing_ca(false)]
+#[case::unrelated_ca(true)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rejects_an_untrusted_server(#[case] supply_unrelated_ca: bool) -> Result<()> {
+    let fixture = TlsS3Fixture::start().await?;
+    let app = TestApp::new()?;
+    let ca_bundle = app.directory.path().join("other.pem");
+    let args = if supply_unrelated_ca {
+        let other_ca = rcgen::generate_simple_self_signed(vec!["other.invalid".into()])?;
+        fs::write(&ca_bundle, other_ca.cert.pem())?;
+        vec!["--ca-bundle", ca_bundle.to_str().unwrap()]
+    } else {
+        vec![]
+    };
+    let terminal = app.spawn(&fixture.endpoint, &args, &[])?;
+    assert_tls_error(&fixture, &app, terminal)
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn rejects_a_certificate_for_a_different_server_name() -> Result<()> {
+    let fixture = TlsS3Fixture::with_server_name("other.invalid").await?;
+    let app = TestApp::new()?;
+    let ca_bundle = app.directory.path().join("ca.pem");
+    fs::write(&ca_bundle, &fixture.ca_pem)?;
+    let terminal = app.spawn(
+        &fixture.endpoint,
+        &["--ca-bundle", ca_bundle.to_str().unwrap()],
+        &[],
+    )?;
+    assert_tls_error(&fixture, &app, terminal)
+}
+
+fn assert_tls_error(fixture: &TlsS3Fixture, app: &TestApp, mut terminal: Terminal) -> Result<()> {
+    terminal.wait_until(|screen| screen.contains("ERROR: Failed to load objects"))?;
+    assert!(!terminal.screen().contains("tls-ok.txt"));
+    let log = fs::read_to_string(app.directory.path().join("error.log"))?;
+    assert!(log.contains("InvalidCertificate"), "{log}");
+    assert_eq!(fixture.requests(), 0);
     quit(terminal)
 }
