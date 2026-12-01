@@ -45,6 +45,10 @@ pub struct TlsS3Fixture {
 
 impl TlsS3Fixture {
     pub async fn start() -> Result<Self> {
+        Self::with_server_name("127.0.0.1").await
+    }
+
+    pub async fn with_server_name(server_name: &str) -> Result<Self> {
         let mut ca = CertificateParams::default();
         ca.is_ca = IsCa::Ca(BasicConstraints::Unconstrained);
         ca.key_usages = vec![KeyUsagePurpose::KeyCertSign];
@@ -52,7 +56,7 @@ impl TlsS3Fixture {
         let ca_pem = ca.self_signed(&ca_key)?.pem();
         let issuer = Issuer::new(ca, ca_key);
         let key = KeyPair::generate()?;
-        let cert = CertificateParams::new(vec!["127.0.0.1".into()])?.signed_by(&key, &issuer)?;
+        let cert = CertificateParams::new(vec![server_name.into()])?.signed_by(&key, &issuer)?;
         let config = ServerConfig::builder_with_provider(Arc::new(
             rustls::crypto::aws_lc_rs::default_provider(),
         ))
