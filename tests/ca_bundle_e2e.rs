@@ -111,6 +111,27 @@ ca_bundle = missing-profile.pem
     quit(terminal)
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn reads_all_certificates_in_a_ca_bundle() -> Result<()> {
+    let fixture = TlsS3Fixture::start().await?;
+    let app = TestApp::new()?;
+    let ca_bundle = app.directory.path().join("bundle.pem");
+    let other_ca = rcgen::generate_simple_self_signed(vec!["other.invalid".into()])?;
+    fs::write(
+        &ca_bundle,
+        format!("{}{}", other_ca.cert.pem(), fixture.ca_pem),
+    )?;
+    let mut terminal = app.spawn(
+        &fixture.endpoint,
+        &["--ca-bundle", ca_bundle.to_str().unwrap()],
+        &[],
+    )?;
+    terminal
+        .wait_until(|screen| screen.contains("tls-ok.txt") && !screen.contains("Loading..."))?;
+    assert!(fixture.requests() > 0);
+    quit(terminal)
+}
+
 #[rstest]
 #[case::missing_ca(false)]
 #[case::unrelated_ca(true)]
