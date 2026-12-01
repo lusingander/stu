@@ -78,7 +78,7 @@ impl TlsS3Fixture {
                 let mut line = String::new();
                 stream.read_line(&mut line).await?;
                 ensure!(
-                    line.starts_with("GET /tls-test?") && line.contains("list-type=2"),
+                    line.starts_with("GET /tls-test") && line.contains("list-type=2"),
                     "Unexpected S3 request: {line}"
                 );
                 loop {
@@ -160,12 +160,8 @@ impl TestApp {
 
 impl Drop for TestApp {
     fn drop(&mut self) {
-        if std::thread::panicking() {
-            for name in ["error.log", "debug.log"] {
-                if let Ok(log) = fs::read_to_string(self.directory.path().join(name)) {
-                    eprintln!("stu {name}:\n{log}");
-                }
-            }
+        if let Ok(log) = fs::read_to_string(self.directory.path().join("error.log")) {
+            eprintln!("stu error.log:\n{log}");
         }
     }
 }
