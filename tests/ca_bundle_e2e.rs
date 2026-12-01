@@ -186,7 +186,37 @@ fn reports_ca_bundle_errors_before_starting_the_ui(
     if let Some(contents) = contents {
         fs::write(&ca_bundle, contents)?;
     }
-    let mut terminal = app.spawn("https://127.0.0.1:1", &["--ca-bundle", "invalid.pem"], &[])?;
+    let terminal = app.spawn("https://127.0.0.1:1", &["--ca-bundle", "invalid.pem"], &[])?;
+    assert_startup_error(terminal, message)
+}
+
+#[rstest]
+#[case::cli(true)]
+#[case::environment(false)]
+fn does_not_fall_back_from_an_invalid_ca_bundle(#[case] cli_override: bool) -> Result<()> {
+    let app = TestApp::new()?;
+    let other_ca = rcgen::generate_simple_self_signed(vec!["other.invalid".into()])?;
+    fs::write(app.directory.path().join("valid.pem"), other_ca.cert.pem())?;
+    fs::write(
+        app.directory.path().join("aws-config"),
+        r#"
+[default]
+ca_bundle = valid.pem
+"#,
+    )?;
+    let (args, env) = if cli_override {
+        (
+            vec!["--ca-bundle", "invalid.pem"],
+            vec![("AWS_CA_BUNDLE", "valid.pem")],
+        )
+    } else {
+        (vec![], vec![("AWS_CA_BUNDLE", "invalid.pem")])
+    };
+    let terminal = app.spawn("https://127.0.0.1:1", &args, &env)?;
+    assert_startup_error(terminal, "Failed to read CA bundle")
+}
+
+fn assert_startup_error(mut terminal: Terminal, message: &str) -> Result<()> {
     assert!(!terminal.wait_exit()?.success());
     let screen = terminal.screen();
     assert!(screen.contains(message), "{screen}");
