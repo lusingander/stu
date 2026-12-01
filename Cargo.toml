@@ -98,11 +98,13 @@ tui-input = { version = "0.15.5", default-features = false, features = [
 umbra = "0.6.0"
 
 [dev-dependencies]
+rcgen = { version = "0.14.10", default-features = false, features = ["aws_lc_rs", "pem"] }
 rstest = { version = "0.29.0", default-features = false }
 tempfile = "3.27.0"
 termlens = { version = "0.11.11", default-features = false }
 testcontainers = "0.28.0"
-tokio = { version = "1.54.1", features = ["time"] }
+tokio = { version = "1.54.1", features = ["io-util", "net", "time"] }
+tokio-rustls = { version = "0.26.6", default-features = false, features = ["aws_lc_rs"] }
 
 [target.'cfg(unix)'.dev-dependencies]
 testcontainers = { version = "0.28.0", features = ["watchdog"] }
