@@ -579,7 +579,7 @@ mod tests {
         let detail = FileDetail {
             name: "preview.txt".into(),
             size_byte: object.bytes.len(),
-            last_modified: chrono::Local::now(),
+            last_modified: jiff::ZonedDateTime::now(),
             e_tag: String::new(),
             http_headers: Vec::new(),
             user_metadata: Default::default(),

@@ -821,7 +821,7 @@ mod tests {
     use crate::set_cells;
 
     use super::*;
-    use chrono::{DateTime, Local, NaiveDateTime};
+    use crate::test_support::parse_datetime;
     use ratatui::{backend::TestBackend, buffer::Buffer, crossterm::event::KeyCode, Terminal};
 
     #[test]
@@ -1359,13 +1359,6 @@ mod tests {
     fn sender() -> Sender {
         let (tx, _) = tokio::sync::mpsc::unbounded_channel();
         Sender::new(tx)
-    }
-
-    fn parse_datetime(s: &str) -> DateTime<Local> {
-        NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-            .unwrap()
-            .and_local_timezone(Local)
-            .unwrap()
     }
 
     fn fixtures() -> (Vec<ObjectItem>, FileDetail, Vec<FileVersion>, ObjectKey) {

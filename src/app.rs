@@ -1077,7 +1077,6 @@ impl App {
 mod tests {
     use std::rc::Rc;
 
-    use chrono::{DateTime, Local, NaiveDateTime};
     use ratatui::{
         backend::TestBackend,
         crossterm::event::{KeyCode, KeyEvent},
@@ -1085,6 +1084,7 @@ mod tests {
     };
 
     use super::*;
+    use crate::test_support::parse_datetime;
     use crate::{
         client::AddressingStyle,
         event::{
@@ -1556,13 +1556,6 @@ mod tests {
             arn: String::new(),
             object_url: String::new(),
         }
-    }
-
-    fn parse_datetime(s: &str) -> DateTime<Local> {
-        NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-            .unwrap()
-            .and_local_timezone(Local)
-            .unwrap()
     }
 
     fn object_file_item(name: &str) -> ObjectItem {

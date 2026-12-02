@@ -3,7 +3,7 @@ use std::{
     fmt::{self, Debug, Formatter},
 };
 
-use chrono::{DateTime, Local};
+use jiff::ZonedDateTime;
 
 #[derive(Clone, Debug)]
 pub struct BucketItem {
@@ -24,7 +24,7 @@ pub enum ObjectItem {
     File {
         name: String,
         size_byte: usize,
-        last_modified: DateTime<Local>,
+        last_modified: ZonedDateTime,
         key: String,
         s3_uri: String,
         arn: String,
@@ -55,10 +55,10 @@ impl ObjectItem {
         }
     }
 
-    pub fn last_modified(&self) -> Option<DateTime<Local>> {
+    pub fn last_modified(&self) -> Option<&ZonedDateTime> {
         match self {
             ObjectItem::Dir { .. } => None,
-            ObjectItem::File { last_modified, .. } => Some(*last_modified),
+            ObjectItem::File { last_modified, .. } => Some(last_modified),
         }
     }
 }
@@ -67,7 +67,7 @@ impl ObjectItem {
 pub struct FileDetail {
     pub name: String,
     pub size_byte: usize,
-    pub last_modified: DateTime<Local>,
+    pub last_modified: ZonedDateTime,
     pub e_tag: String,
     pub http_headers: Vec<(&'static str, String)>,
     pub user_metadata: BTreeMap<String, String>,
@@ -82,7 +82,7 @@ pub struct FileDetail {
 pub struct FileVersion {
     pub version_id: Option<String>,
     pub size_byte: usize,
-    pub last_modified: DateTime<Local>,
+    pub last_modified: ZonedDateTime,
     pub e_tag: String,
     #[allow(dead_code)]
     pub is_latest: bool,

@@ -107,7 +107,7 @@ The default sort order of the bucket list.
 ### `ui.object_list.date_format`
 
 The date format of a last modified in the object list.
-The format must be specified in [strftime format](https://docs.rs/chrono/latest/chrono/format/strftime/index.html).
+The format must be specified using [Jiff's strftime format specifiers](https://docs.rs/jiff/latest/jiff/fmt/strtime/index.html).
 
 - type: `string`
 - default: `%Y-%m-%d %H:%M:%S`
@@ -138,7 +138,7 @@ The default sort order of the object list.
 ### `ui.object_detail.date_format`
 
 The date format of a last modified in the object detail.
-The format must be specified in [strftime format](https://docs.rs/chrono/latest/chrono/format/strftime/index.html).
+The format must be specified using [Jiff's strftime format specifiers](https://docs.rs/jiff/latest/jiff/fmt/strtime/index.html).
 
 - type: `string`
 - default: `%Y-%m-%d %H:%M:%S`

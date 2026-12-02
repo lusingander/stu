@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use chrono::{DateTime, Local};
+use jiff::ZonedDateTime;
 use laurier::highlight::highlight_matched_text;
 use ratatui::{
     crossterm::event::KeyEvent,
@@ -924,7 +924,7 @@ fn build_object_dir_line<'a>(
 fn build_object_file_line<'a>(
     name: &'a str,
     size_byte: usize,
-    last_modified: &'a DateTime<Local>,
+    last_modified: &'a ZonedDateTime,
     filter: &'a str,
     width: u16,
     ui_config: &UiConfig,
@@ -1003,7 +1003,7 @@ mod tests {
     use crate::set_cells;
 
     use super::*;
-    use chrono::NaiveDateTime;
+    use crate::test_support::parse_datetime;
     use ratatui::{
         backend::TestBackend,
         buffer::Buffer,
@@ -1403,13 +1403,6 @@ mod tests {
     fn sender() -> Sender {
         let (tx, _) = tokio::sync::mpsc::unbounded_channel();
         Sender::new(tx)
-    }
-
-    fn parse_datetime(s: &str) -> DateTime<Local> {
-        NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-            .unwrap()
-            .and_local_timezone(Local)
-            .unwrap()
     }
 
     fn object_dir_item(name: &str) -> ObjectItem {

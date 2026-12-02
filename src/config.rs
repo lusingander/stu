@@ -4,6 +4,7 @@ use std::{
 };
 
 use anyhow::Context;
+use jiff::{fmt::strtime, ZonedDateTime};
 use serde::Deserialize;
 use smart_default::SmartDefault;
 use umbra::optional;
@@ -148,16 +149,35 @@ impl Config {
             std::fs::create_dir_all(&dir)?;
         }
         let path = dir.join(CONFIG_FILE_NAME);
-        if path.exists() {
+        let config = if path.exists() {
             let content = std::fs::read_to_string(path)?;
             let mut config: OptionalConfig = toml::from_str(&content)?;
             if let Some(ref mut download_dir) = config.download_dir {
                 *download_dir = Self::expand_env_vars(download_dir)?;
             }
-            Ok(config.into())
+            config.into()
         } else {
-            Ok(Config::default())
+            Config::default()
+        };
+        config.validate()?;
+        Ok(config)
+    }
+
+    fn validate(&self) -> anyhow::Result<()> {
+        for (key, format) in [
+            (
+                "ui.object_list.date_format",
+                &self.ui.object_list.date_format,
+            ),
+            (
+                "ui.object_detail.date_format",
+                &self.ui.object_detail.date_format,
+            ),
+        ] {
+            strtime::format(format, &ZonedDateTime::UNIX_EPOCH)
+                .with_context(|| format!("Invalid date format for {key}"))?;
         }
+        Ok(())
     }
 
     fn expand_env_vars(path: &str) -> anyhow::Result<String> {
@@ -225,12 +245,48 @@ impl Config {
 #[cfg(test)]
 mod tests {
     use ratatui::style::Color;
+    use rstest::rstest;
 
     use super::*;
 
     fn parse_config(input: &str) -> Config {
         let config: OptionalConfig = toml::from_str(input).unwrap();
         config.into()
+    }
+
+    #[test]
+    fn default_config_is_valid() {
+        Config::default().validate().unwrap();
+    }
+
+    #[rstest]
+    #[case("%Y-%m-%d %H:%M:%S %:z")]
+    #[case("%Q")]
+    #[case("date %%")]
+    fn accepts_date_formats(#[case] format: &str) {
+        let mut config = Config::default();
+        config.ui.object_list.date_format = format.into();
+        config.ui.object_detail.date_format = format.into();
+
+        config.validate().unwrap();
+    }
+
+    #[rstest]
+    #[case("object_list", "%J")]
+    #[case("object_detail", "%")]
+    fn invalid_date_format_reports_the_config_key(#[case] section: &str, #[case] format: &str) {
+        let config = parse_config(&format!(
+            r#"
+[ui.{section}]
+date_format = "{format}"
+"#
+        ));
+
+        let error = config.validate().unwrap_err();
+        assert_eq!(
+            error.to_string(),
+            format!("Invalid date format for ui.{section}.date_format")
+        );
     }
 
     #[test]
