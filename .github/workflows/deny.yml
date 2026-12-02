@@ -1,0 +1,33 @@
+name: Deny
+
+on:
+  push:
+    branches:
+      - '*'
+    paths:
+      - '.github/workflows/deny.yml'
+      - '**/Cargo.lock'
+      - '**/Cargo.toml'
+      - '**/deny.toml'
+  pull_request:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/deny.yml'
+      - '**/Cargo.lock'
+      - '**/Cargo.toml'
+      - '**/deny.toml'
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  cargo-deny:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Check licenses and sources
+        uses: EmbarkStudios/cargo-deny-action@v2.1.1
+        with:
+          command: check licenses sources
