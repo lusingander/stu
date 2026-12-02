@@ -7,6 +7,9 @@ workflows:
         - 'actions/checkout@v7.0.1'
         - 'dtolnay/rust-toolchain@master'
         - 'swatinem/rust-cache@v2.9.3'
+    '.github/workflows/deny.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'embarkstudios/cargo-deny-action@v2.1.1'
     '.github/workflows/gh-pages.yml':
         - 'actions/checkout@v7.0.1'
         - 'actions/configure-pages@v6.0.0'
@@ -68,6 +71,11 @@ dependencies:
         commit: 'sha1-df2a88e9fe4098bad09cb42c3dec7187f15861fc'
         owner_id: 1940490
         repo_id: 260749683
+    'embarkstudios/cargo-deny-action@v2.1.1':
+        ref: 'v2.1.1'
+        commit: 'sha1-3c6349835b2b7b196a839186cb8b78e02f7b5f25'
+        owner_id: 44887257
+        repo_id: 228054692
     'houseabsolute/actions-rust-cross@v1.0.8':
         ref: 'v1.0.8'
         commit: 'sha1-21b0f18dc621b25bfae556ff2791fca4173121e8'
