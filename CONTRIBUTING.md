@@ -44,7 +44,7 @@ We use [GitHub Actions](https://github.com/lusingander/stu/blob/master/.github/w
 - Run build, unit tests, format, and lint with stable Rust and MSRV.
 - Run E2E tests on Linux with stable Rust and Docker.
 - Run custom CA HTTPS tests with stable Rust and MSRV on the build platforms.
-- Check dependency licenses and sources with [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) (`cargo deny check licenses sources`).
+- Check dependency advisories, licenses, and sources with [cargo-deny](https://github.com/EmbarkStudios/cargo-deny) (`cargo deny check advisories licenses sources`).
 
 ## Development
 
