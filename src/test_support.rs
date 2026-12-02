@@ -1,8 +1,8 @@
-use chrono::{DateTime, Local, NaiveDateTime};
+use jiff::{civil::DateTime, tz::TimeZone, ZonedDateTime};
 
-pub fn parse_datetime(s: &str) -> DateTime<Local> {
-    NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
+pub fn parse_datetime(s: &str) -> ZonedDateTime {
+    DateTime::strptime("%Y-%m-%d %H:%M:%S", s)
         .unwrap()
-        .and_local_timezone(Local)
+        .to_zoned_datetime(TimeZone::system())
         .unwrap()
 }

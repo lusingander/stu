@@ -1,6 +1,6 @@
 use std::rc::Rc;
 
-use chrono::{DateTime, Local};
+use jiff::ZonedDateTime;
 use laurier::highlight::highlight_matched_text;
 use ratatui::{
     crossterm::event::KeyEvent,
@@ -924,7 +924,7 @@ fn build_object_dir_line<'a>(
 fn build_object_file_line<'a>(
     name: &'a str,
     size_byte: usize,
-    last_modified: &'a DateTime<Local>,
+    last_modified: &'a ZonedDateTime,
     filter: &'a str,
     width: u16,
     ui_config: &UiConfig,

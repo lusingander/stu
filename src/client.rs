@@ -18,7 +18,7 @@ use aws_smithy_http_client::{
     tls::{self, rustls_provider::CryptoMode},
     ConnectorBuilder,
 };
-use chrono::TimeZone;
+use jiff::{tz::TimeZone, Timestamp, ZonedDateTime};
 
 use crate::{
     ca_bundle,
@@ -192,7 +192,7 @@ impl Client {
             let dirs = objects_output_to_dirs(&self.region, bucket, &output);
             dirs_vec.push(dirs);
 
-            let files = objects_output_to_files(&self.region, bucket, &output);
+            let files = objects_output_to_files(&self.region, bucket, &output)?;
             files_vec.push(files);
 
             token = output.next_continuation_token().map(String::from);
@@ -223,7 +223,7 @@ impl Client {
 
         let name = name.to_owned();
         let size_byte = output.content_length().unwrap() as usize;
-        let last_modified = convert_datetime(output.last_modified().unwrap());
+        let last_modified = convert_datetime(output.last_modified().unwrap())?;
         let e_tag = output.e_tag().unwrap().trim_matches('"').to_string();
         let http_headers = object_http_headers(&output);
         let user_metadata = output
@@ -265,26 +265,25 @@ impl Client {
             .await;
         let output = result.map_err(|e| AppError::new("Failed to load object versions", e))?;
 
-        let versions = output
+        output
             .versions()
             .iter()
             .filter(|v| v.key() == Some(key))
             .map(|v| {
                 let version_id = v.version_id().map(String::from);
                 let size_byte = v.size().unwrap() as usize;
-                let last_modified = convert_datetime(v.last_modified().unwrap());
+                let last_modified = convert_datetime(v.last_modified().unwrap())?;
                 let e_tag = v.e_tag().unwrap().trim_matches('"').to_string();
                 let is_latest = v.is_latest().unwrap();
-                FileVersion {
+                Ok(FileVersion {
                     version_id,
                     size_byte,
                     last_modified,
                     e_tag,
                     is_latest,
-                }
+                })
             })
-            .collect();
-        Ok(versions)
+            .collect()
     }
 
     pub async fn download_object<W: std::io::Write + Send, F: Fn(usize) + Send>(
@@ -437,36 +436,36 @@ fn objects_output_to_files(
     region: &str,
     bucket: &str,
     output: &ListObjectsV2Output,
-) -> Vec<ObjectItem> {
-    let objects = output.contents();
-    objects
-        .iter()
-        .map(|file| {
-            let path = file.key().unwrap();
-            let paths = parse_path(path, false);
-            let name = paths.last().unwrap().to_owned();
-            let size_byte = file.size().unwrap() as usize;
-            let last_modified = convert_datetime(file.last_modified().unwrap());
+) -> Result<Vec<ObjectItem>> {
+    let mut files = Vec::new();
+    for file in output.contents() {
+        let path = file.key().unwrap();
+        let paths = parse_path(path, false);
+        let name = paths.last().unwrap().to_owned();
+        if name.is_empty() {
+            continue; // skip dummy empty object
+        }
+        let size_byte = file.size().unwrap() as usize;
+        let last_modified = convert_datetime(file.last_modified().unwrap())?;
 
-            let key = file.key().unwrap().to_owned();
-            let s3_uri = build_object_s3_uri(bucket, &key);
-            let arn = build_object_arn(bucket, &key);
-            let object_url = build_object_url(region, bucket, &key);
-            let e_tag = file.e_tag().unwrap().trim_matches('"').to_string();
+        let key = file.key().unwrap().to_owned();
+        let s3_uri = build_object_s3_uri(bucket, &key);
+        let arn = build_object_arn(bucket, &key);
+        let object_url = build_object_url(region, bucket, &key);
+        let e_tag = file.e_tag().unwrap().trim_matches('"').to_string();
 
-            ObjectItem::File {
-                name,
-                size_byte,
-                last_modified,
-                key,
-                s3_uri,
-                arn,
-                object_url,
-                e_tag,
-            }
-        })
-        .filter(|f| !f.name().is_empty()) // skip dummy empty object
-        .collect()
+        files.push(ObjectItem::File {
+            name,
+            size_byte,
+            last_modified,
+            key,
+            s3_uri,
+            arn,
+            object_url,
+            e_tag,
+        });
+    }
+    Ok(files)
 }
 
 fn parse_path(path: &str, dir: bool) -> Vec<String> {
@@ -479,9 +478,10 @@ fn parse_path(path: &str, dir: bool) -> Vec<String> {
     }
 }
 
-fn convert_datetime(dt: &aws_sdk_s3::primitives::DateTime) -> chrono::DateTime<chrono::Local> {
-    let nanos = dt.as_nanos();
-    chrono::Local.timestamp_nanos(nanos as i64)
+fn convert_datetime(dt: &aws_sdk_s3::primitives::DateTime) -> Result<ZonedDateTime> {
+    let timestamp = Timestamp::from_nanosecond(dt.as_nanos())
+        .map_err(|e| AppError::new("Failed to convert object timestamp", e))?;
+    Ok(timestamp.to_zoned_datetime(TimeZone::system()))
 }
 
 fn build_bucket_s3_uri(bucket: &str) -> String {
@@ -510,7 +510,24 @@ fn build_object_url(region: &str, bucket: &str, key: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use rstest::rstest;
+
     use super::*;
+
+    #[rstest]
+    #[case(0, 0, "1970-01-01T00:00:00Z")]
+    #[case(-1, 999_999_999, "1969-12-31T23:59:59.999999999Z")]
+    #[case(9_500_000_000, 123_456_789, "2271-01-16T16:53:20.123456789Z")]
+    fn converts_object_timestamp(
+        #[case] seconds: i64,
+        #[case] nanoseconds: u32,
+        #[case] expected: &str,
+    ) {
+        let dt = aws_sdk_s3::primitives::DateTime::from_secs_and_nanos(seconds, nanoseconds);
+        let actual = convert_datetime(&dt).unwrap();
+
+        assert_eq!(actual.timestamp().to_string(), expected);
+    }
 
     #[test]
     fn object_headers_preserve_values_in_display_order() {
