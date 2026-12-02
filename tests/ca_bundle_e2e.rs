@@ -235,7 +235,7 @@ async fn rejects_an_untrusted_server(#[case] supply_unrelated_ca: bool) -> Resul
         vec![]
     };
     let terminal = app.spawn(&fixture.endpoint, &args, &[])?;
-    assert_tls_error(&fixture, &app, terminal)
+    assert_tls_error(&fixture, &app, terminal, "UnknownIssuer")
 }
 
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
@@ -249,14 +249,20 @@ async fn rejects_a_certificate_for_a_different_server_name() -> Result<()> {
         &["--ca-bundle", ca_bundle.to_str().unwrap()],
         &[],
     )?;
-    assert_tls_error(&fixture, &app, terminal)
+    assert_tls_error(&fixture, &app, terminal, "NotValidForName")
 }
 
-fn assert_tls_error(fixture: &TlsS3Fixture, app: &TestApp, mut terminal: Terminal) -> Result<()> {
+fn assert_tls_error(
+    fixture: &TlsS3Fixture,
+    app: &TestApp,
+    mut terminal: Terminal,
+    reason: &str,
+) -> Result<()> {
     terminal.wait_until(|screen| screen.contains("ERROR: Failed to load objects"))?;
     assert!(!terminal.screen().contains("tls-ok.txt"));
     let log = fs::read_to_string(app.directory.path().join("error.log"))?;
     assert!(log.contains("InvalidCertificate"), "{log}");
+    assert!(log.contains(reason), "{log}");
     assert_eq!(fixture.requests(), 0);
     quit(terminal)
 }
