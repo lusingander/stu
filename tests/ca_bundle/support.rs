@@ -36,10 +36,18 @@ const OBJECT_LIST: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
   </Contents>
 </ListBucketResult>"#;
 
+const CREDENTIALS: &str = r#"{
+  "AccessKeyId": "fixture-access-key",
+  "SecretAccessKey": "fixture-secret-key",
+  "Token": "fixture-session-token",
+  "Expiration": "2099-01-01T00:00:00Z"
+}"#;
+
 pub struct TlsS3Fixture {
     pub endpoint: String,
     pub ca_pem: String,
     requests: Arc<AtomicUsize>,
+    credential_requests: Arc<AtomicUsize>,
     server: JoinHandle<Result<()>>,
 }
 
@@ -71,6 +79,8 @@ impl TlsS3Fixture {
         let endpoint = format!("https://{}", listener.local_addr()?);
         let requests = Arc::new(AtomicUsize::new(0));
         let count = Arc::clone(&requests);
+        let credential_requests = Arc::new(AtomicUsize::new(0));
+        let credential_count = Arc::clone(&credential_requests);
         let server = tokio::spawn(async move {
             loop {
                 let (socket, _) = listener.accept().await?;
@@ -81,8 +91,10 @@ impl TlsS3Fixture {
                 let mut stream = BufReader::new(stream);
                 let mut line = String::new();
                 stream.read_line(&mut line).await?;
+                let credentials_request = line.starts_with("GET /credentials ");
                 ensure!(
-                    line.starts_with("GET /tls-test") && line.contains("list-type=2"),
+                    credentials_request
+                        || (line.starts_with("GET /tls-test") && line.contains("list-type=2")),
                     "Unexpected S3 request: {line}"
                 );
                 loop {
@@ -91,11 +103,16 @@ impl TlsS3Fixture {
                         break;
                     }
                 }
-                count.fetch_add(1, Ordering::SeqCst);
+                let (body, content_type) = if credentials_request {
+                    credential_count.fetch_add(1, Ordering::SeqCst);
+                    (CREDENTIALS, "application/json")
+                } else {
+                    count.fetch_add(1, Ordering::SeqCst);
+                    (OBJECT_LIST, "application/xml")
+                };
                 let response = format!(
-                    "HTTP/1.1 200 OK\r\nContent-Type: application/xml\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
-                    OBJECT_LIST.len(),
-                    OBJECT_LIST,
+                    "HTTP/1.1 200 OK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                    body.len(),
                 );
                 stream.write_all(response.as_bytes()).await?;
                 stream.flush().await?;
@@ -106,12 +123,17 @@ impl TlsS3Fixture {
             endpoint,
             ca_pem,
             requests,
+            credential_requests,
             server,
         })
     }
 
     pub fn requests(&self) -> usize {
         self.requests.load(Ordering::SeqCst)
+    }
+
+    pub fn credential_requests(&self) -> usize {
+        self.credential_requests.load(Ordering::SeqCst)
     }
 }
 

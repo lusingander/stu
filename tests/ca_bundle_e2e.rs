@@ -178,6 +178,47 @@ region = us-east-1
     quit(terminal)
 }
 
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn uses_the_custom_ca_when_loading_credentials_over_https() -> Result<()> {
+    let fixture = TlsS3Fixture::start().await?;
+    let app = TestApp::new()?;
+    fs::write(app.directory.path().join("ca.pem"), &fixture.ca_pem)?;
+    // Enable signing so that the SDK must fetch credentials before listing objects.
+    let mut terminal = termlens::bin!(
+        "stu",
+        size(100, 30),
+        current_dir(app.directory.path()),
+        env("STU_ROOT_DIR", app.directory.path()),
+        env("AWS_CONFIG_FILE", app.directory.path().join("aws-config")),
+        env(
+            "AWS_SHARED_CREDENTIALS_FILE",
+            app.directory.path().join("aws-credentials")
+        ),
+        env("AWS_EC2_METADATA_DISABLED", "true"),
+        env("AWS_MAX_ATTEMPTS", "1"),
+        env(
+            "AWS_CONTAINER_CREDENTIALS_FULL_URI",
+            format!("{}/credentials", fixture.endpoint)
+        ),
+        args([
+            "--endpoint-url",
+            &fixture.endpoint,
+            "--region",
+            "us-east-1",
+            "--bucket",
+            "tls-test",
+            "--ca-bundle",
+            "ca.pem",
+            "--debug"
+        ])
+    )?;
+    terminal
+        .wait_until(|screen| screen.contains("tls-ok.txt") && !screen.contains("Loading..."))?;
+    assert!(fixture.credential_requests() > 0);
+    assert!(fixture.requests() > 0);
+    quit(terminal)
+}
+
 #[rstest]
 #[case::missing_ca(false)]
 #[case::unrelated_ca(true)]
