@@ -1,5 +1,5 @@
 use arboard::Clipboard;
-use chrono::Local;
+use jiff::ZonedDateTime;
 use std::{
     fs::{File, OpenOptions},
     io::{BufWriter, Write},
@@ -20,14 +20,15 @@ pub fn save_error_log<P: AsRef<Path>>(path: P, e: &AppError) -> Result<()> {
     let mut f =
         open_or_create_append_file(path).map_err(|e| AppError::new("Failed to open file", e))?;
 
-    let now = Local::now();
+    let now = ZonedDateTime::now();
+    let timestamp = now.strftime("%Y-%m-%d %H:%M:%S%.f %:z");
 
     match &e.cause {
         Some(cause) => {
-            writeln!(f, "{} {}: {:?}", now, e.msg, cause)
+            writeln!(f, "{} {}: {:?}", timestamp, e.msg, cause)
         }
         None => {
-            writeln!(f, "{} {}", now, e.msg)
+            writeln!(f, "{} {}", timestamp, e.msg)
         }
     }
     .map_err(|e| AppError::new("Failed to write file", e))

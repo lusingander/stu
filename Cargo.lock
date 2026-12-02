@@ -1201,10 +1201,8 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1aa79e62e7697b8e29b513a68abacf485adcd1fe8284a4316c5ae868e6633327"
 dependencies = [
  "iana-time-zone",
- "js-sys",
  "num-traits",
  "serde",
- "wasm-bindgen",
  "windows-link",
 ]
 
@@ -5143,7 +5141,6 @@ dependencies = [
  "aws-sdk-s3",
  "aws-smithy-http-client",
  "chardetng",
- "chrono",
  "clap",
  "console",
  "crossterm 0.29.0",
@@ -5772,7 +5769,6 @@ version = "0.3.23"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "cb7f578e5945fb242538965c2d0b04418d38ec25c79d160cd279bf0731c8d319"
 dependencies = [
- "chrono",
  "sharded-slab",
  "thread_local",
  "tracing-core",

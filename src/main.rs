@@ -22,8 +22,9 @@ mod widget;
 mod test_support;
 
 use clap::{Parser, ValueEnum};
+use jiff::ZonedDateTime;
 use std::{path::PathBuf, sync::Mutex};
-use tracing_subscriber::fmt::time::ChronoLocal;
+use tracing_subscriber::fmt::{format::Writer, time::FormatTime};
 
 use crate::{
     app::{App, AppContext},
@@ -130,13 +131,25 @@ async fn main() -> anyhow::Result<()> {
     ret
 }
 
+struct LocalTime;
+
+impl FormatTime for LocalTime {
+    fn format_time(&self, writer: &mut Writer<'_>) -> std::fmt::Result {
+        write!(
+            writer,
+            "{}",
+            ZonedDateTime::now().strftime("%Y-%m-%dT%H:%M:%S%.f%:z")
+        )
+    }
+}
+
 fn initialize_debug_log(args: &Args) -> anyhow::Result<()> {
     if args.debug {
         let path = Config::debug_log_path()?;
         let file = open_or_create_append_file(path)?;
         tracing_subscriber::fmt()
             .with_ansi(false)
-            .with_timer(ChronoLocal::rfc_3339())
+            .with_timer(LocalTime)
             .with_max_level(tracing::Level::DEBUG)
             .with_writer(Mutex::new(file))
             .init();
