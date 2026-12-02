@@ -218,6 +218,8 @@ impl TestApp {
             "stu",
             size(100, 30),
             current_dir(self.directory.path()),
+            // Winsock needs SystemRoot even when termlens clears the environment.
+            envs(std::env::var_os("SystemRoot").map(|value| ("SystemRoot", value))),
             env("STU_ROOT_DIR", self.directory.path()),
             env("AWS_CONFIG_FILE", self.directory.path().join("aws-config")),
             env(

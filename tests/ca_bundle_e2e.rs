@@ -188,6 +188,8 @@ async fn uses_the_custom_ca_when_loading_credentials_over_https() -> Result<()> 
         "stu",
         size(100, 30),
         current_dir(app.directory.path()),
+        // Winsock needs SystemRoot even when termlens clears the environment.
+        envs(std::env::var_os("SystemRoot").map(|value| ("SystemRoot", value))),
         env("STU_ROOT_DIR", app.directory.path()),
         env("AWS_CONFIG_FILE", app.directory.path().join("aws-config")),
         env(
