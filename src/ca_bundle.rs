@@ -70,6 +70,20 @@ AAAA
     }
 
     #[test]
+    fn rejects_an_invalid_certificate_after_a_valid_certificate() {
+        let valid = rcgen::generate_simple_self_signed(vec!["example.test".into()]).unwrap();
+        let pem = format!(
+            "{}{}",
+            valid.cert.pem(),
+            r#"-----BEGIN CERTIFICATE-----
+AAAA
+-----END CERTIFICATE-----
+"#
+        );
+        assert!(tls_context_from_pem(pem.into_bytes()).is_err());
+    }
+
+    #[test]
     fn reports_the_path_of_an_unreadable_bundle() {
         let directory = tempfile::tempdir().unwrap();
         let path = directory.path().join("missing.pem");
