@@ -1,3 +1,10 @@
+[advisories]
+ignore = [
+    { id = "RUSTSEC-2024-0320", reason = "Required for custom syntaxes; awaiting a syntect release using yaml-rust2" },
+    { id = "RUSTSEC-2025-0141", reason = "Required by syntect for syntax and theme dumps" },
+    { id = "RUSTSEC-2026-0440", reason = "Dev-only dependency of testcontainers; awaiting an upstream replacement" },
+]
+
 [licenses]
 allow = ["MIT", "Apache-2.0", "BSL-1.0", "Unicode-3.0", "Zlib", "ISC", "BSD-3-Clause"]
 confidence-threshold = 0.8
