@@ -84,7 +84,7 @@ impl Client {
         if let Some(profile) = &profile {
             config_loader = config_loader.profile_name(profile);
         }
-        if let Some(path) = ca_bundle::load_path(ca_bundle, profile.as_deref()).await? {
+        if let Some(path) = ca_bundle::load_path(ca_bundle, profile.as_deref()).await {
             let tls_context = ca_bundle::tls_context(&path)?;
             let http_client = aws_smithy_http_client::Builder::new().build_with_connector_fn(
                 move |settings, components| {

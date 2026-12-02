@@ -153,6 +153,32 @@ async fn honors_proxy_settings_with_a_custom_ca(#[case] bypass_proxy: bool) -> R
 }
 
 #[rstest]
+#[case::default_tls(false)]
+#[case::custom_tls(true)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn preserves_sdk_handling_of_malformed_profiles(#[case] custom_ca: bool) -> Result<()> {
+    let fixture = TlsS3Fixture::start().await?;
+    let app = TestApp::new()?;
+    fs::write(app.directory.path().join("ca.pem"), &fixture.ca_pem)?;
+    fs::write(
+        app.directory.path().join("aws-config"),
+        r#"[default
+region = us-east-1
+"#,
+    )?;
+    let args = if custom_ca {
+        vec!["--ca-bundle", "ca.pem"]
+    } else {
+        vec![]
+    };
+    let mut terminal = app.spawn(&fixture.endpoint, &args, &[("SSL_CERT_FILE", "ca.pem")])?;
+    terminal
+        .wait_until(|screen| screen.contains("tls-ok.txt") && !screen.contains("Loading..."))?;
+    assert!(fixture.requests() > 0);
+    quit(terminal)
+}
+
+#[rstest]
 #[case::missing_ca(false)]
 #[case::unrelated_ca(true)]
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]

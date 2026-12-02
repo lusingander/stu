@@ -7,9 +7,9 @@ use rustls::{
     RootCertStore,
 };
 
-pub async fn load_path(cli: Option<PathBuf>, profile: Option<&str>) -> Result<Option<PathBuf>> {
+pub async fn load_path(cli: Option<PathBuf>, profile: Option<&str>) -> Option<PathBuf> {
     if let Some(path) = cli.or_else(|| std::env::var_os("AWS_CA_BUNDLE").map(PathBuf::from)) {
-        return Ok(Some(path));
+        return Some(path);
     }
 
     let profiles = aws_config::profile::load(
@@ -18,9 +18,10 @@ pub async fn load_path(cli: Option<PathBuf>, profile: Option<&str>) -> Result<Op
         &Default::default(),
         profile.map(|name| name.to_owned().into()),
     )
+    // Preserve the SDK's handling of profiles that cannot be loaded or parsed.
     .await
-    .context("Failed to load AWS profiles")?;
-    Ok(profiles.get("ca_bundle").map(PathBuf::from))
+    .ok()?;
+    profiles.get("ca_bundle").map(PathBuf::from)
 }
 
 pub fn tls_context(path: &Path) -> Result<TlsContext> {
