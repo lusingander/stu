@@ -355,11 +355,11 @@ impl CopyDetailDialog {
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, Local, NaiveDateTime};
 
     use crate::set_cells;
 
     use super::*;
+    use crate::test_support::parse_datetime;
 
     #[test]
     fn test_render_copy_detail_dialog() {
@@ -428,12 +428,5 @@ mod tests {
             arn: "arn:aws:s3:::bucket-1/file.txt".to_string(),
             object_url: "https://bucket-1.s3.ap-northeast-1.amazonaws.com/file.txt".to_string(),
         }
-    }
-
-    fn parse_datetime(s: &str) -> DateTime<Local> {
-        NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-            .unwrap()
-            .and_local_timezone(Local)
-            .unwrap()
     }
 }

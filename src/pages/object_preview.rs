@@ -459,7 +459,7 @@ mod tests {
     use crate::set_cells;
 
     use super::*;
-    use chrono::{DateTime, Local, NaiveDateTime};
+    use crate::test_support::parse_datetime;
     use ratatui::{backend::TestBackend, buffer::Buffer, style::Color, Terminal};
 
     fn object(ss: &[&str]) -> RawObject {
@@ -588,13 +588,6 @@ mod tests {
         terminal.backend().assert_buffer(&expected);
 
         Ok(())
-    }
-
-    fn parse_datetime(s: &str) -> DateTime<Local> {
-        NaiveDateTime::parse_from_str(s, "%Y-%m-%d %H:%M:%S")
-            .unwrap()
-            .and_local_timezone(Local)
-            .unwrap()
     }
 
     fn setup_terminal() -> Result<Terminal<TestBackend>, core::convert::Infallible> {

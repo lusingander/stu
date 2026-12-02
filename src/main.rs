@@ -18,6 +18,9 @@ mod run;
 mod util;
 mod widget;
 
+#[cfg(test)]
+mod test_support;
+
 use clap::{Parser, ValueEnum};
 use std::{path::PathBuf, sync::Mutex};
 use tracing_subscriber::fmt::time::ChronoLocal;
