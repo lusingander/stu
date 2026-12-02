@@ -12,7 +12,7 @@ use tempfile::{tempdir, TempDir};
 use termlens::{Key, Terminal};
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    net::TcpListener,
+    net::{TcpListener, TcpStream},
     task::JoinHandle,
 };
 use tokio_rustls::{
@@ -116,6 +116,62 @@ impl TlsS3Fixture {
 }
 
 impl Drop for TlsS3Fixture {
+    fn drop(&mut self) {
+        self.server.abort();
+    }
+}
+
+pub struct ConnectProxy {
+    pub endpoint: String,
+    connections: Arc<AtomicUsize>,
+    server: JoinHandle<Result<()>>,
+}
+
+impl ConnectProxy {
+    pub async fn start(target: &str) -> Result<Self> {
+        let target = target.to_owned();
+        let listener = TcpListener::bind(("127.0.0.1", 0)).await?;
+        let endpoint = format!("http://{}", listener.local_addr()?);
+        let connections = Arc::new(AtomicUsize::new(0));
+        let count = Arc::clone(&connections);
+        let server = tokio::spawn(async move {
+            loop {
+                let (socket, _) = listener.accept().await?;
+                let mut socket = BufReader::new(socket);
+                let mut line = String::new();
+                socket.read_line(&mut line).await?;
+                ensure!(
+                    line == format!("CONNECT {target} HTTP/1.1\r\n"),
+                    "Unexpected proxy request: {line}"
+                );
+                loop {
+                    line.clear();
+                    if socket.read_line(&mut line).await? == 0 || line == "\r\n" {
+                        break;
+                    }
+                }
+                let mut upstream = TcpStream::connect(&target).await?;
+                socket
+                    .write_all(b"HTTP/1.1 200 Connection established\r\n\r\n")
+                    .await?;
+                socket.flush().await?;
+                count.fetch_add(1, Ordering::SeqCst);
+                tokio::io::copy_bidirectional(&mut socket, &mut upstream).await?;
+            }
+        });
+        Ok(Self {
+            endpoint,
+            connections,
+            server,
+        })
+    }
+
+    pub fn connections(&self) -> usize {
+        self.connections.load(Ordering::SeqCst)
+    }
+}
+
+impl Drop for ConnectProxy {
     fn drop(&mut self) {
         self.server.abort();
     }

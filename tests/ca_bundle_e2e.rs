@@ -7,7 +7,7 @@ use anyhow::Result;
 use rstest::rstest;
 use termlens::Terminal;
 
-use crate::support::{quit, TestApp, TlsS3Fixture};
+use crate::support::{quit, ConnectProxy, TestApp, TlsS3Fixture};
 
 #[derive(Debug)]
 enum CaSource {
@@ -129,6 +129,26 @@ async fn reads_all_certificates_in_a_ca_bundle() -> Result<()> {
     terminal
         .wait_until(|screen| screen.contains("tls-ok.txt") && !screen.contains("Loading..."))?;
     assert!(fixture.requests() > 0);
+    quit(terminal)
+}
+
+#[rstest]
+#[case::proxy(false)]
+#[case::no_proxy(true)]
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn honors_proxy_settings_with_a_custom_ca(#[case] bypass_proxy: bool) -> Result<()> {
+    let fixture = TlsS3Fixture::start().await?;
+    let proxy = ConnectProxy::start(fixture.endpoint.strip_prefix("https://").unwrap()).await?;
+    let app = TestApp::new()?;
+    fs::write(app.directory.path().join("ca.pem"), &fixture.ca_pem)?;
+    let mut env = vec![("HTTPS_PROXY", proxy.endpoint.as_str())];
+    if bypass_proxy {
+        env.push(("NO_PROXY", "127.0.0.1"));
+    }
+    let mut terminal = app.spawn(&fixture.endpoint, &["--ca-bundle", "ca.pem"], &env)?;
+    terminal
+        .wait_until(|screen| screen.contains("tls-ok.txt") && !screen.contains("Loading..."))?;
+    assert_eq!(proxy.connections(), usize::from(!bypass_proxy));
     quit(terminal)
 }
 

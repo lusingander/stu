@@ -13,7 +13,11 @@ use aws_sdk_s3::{
         list_objects_v2::{ListObjectsV2Error, ListObjectsV2Output},
     },
 };
-use aws_smithy_http_client::tls::{self, rustls_provider::CryptoMode};
+use aws_smithy_http_client::{
+    proxy::ProxyConfig,
+    tls::{self, rustls_provider::CryptoMode},
+    ConnectorBuilder,
+};
 use chrono::TimeZone;
 
 use crate::{
@@ -81,10 +85,20 @@ impl Client {
             config_loader = config_loader.profile_name(profile);
         }
         if let Some(path) = ca_bundle::load_path(ca_bundle, profile.as_deref()).await? {
-            let http_client = aws_smithy_http_client::Builder::new()
-                .tls_provider(tls::Provider::Rustls(CryptoMode::AwsLc))
-                .tls_context(ca_bundle::tls_context(&path)?)
-                .build_https();
+            let tls_context = ca_bundle::tls_context(&path)?;
+            let http_client = aws_smithy_http_client::Builder::new().build_with_connector_fn(
+                move |settings, components| {
+                    let mut connector = ConnectorBuilder::default()
+                        .tls_provider(tls::Provider::Rustls(CryptoMode::AwsLc))
+                        .tls_context(tls_context.clone())
+                        .proxy_config(ProxyConfig::from_env());
+                    connector.set_connector_settings(settings.cloned());
+                    if let Some(components) = components {
+                        connector.set_sleep_impl(components.sleep_impl());
+                    }
+                    connector.build()
+                },
+            );
             config_loader = config_loader.http_client(http_client);
         }
         let sdk_config = config_loader.load().await;
