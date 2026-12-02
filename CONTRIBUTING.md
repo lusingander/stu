@@ -43,6 +43,7 @@ We use [GitHub Actions](https://github.com/lusingander/stu/blob/master/.github/w
 
 - Run build, unit tests, format, and lint with stable Rust and MSRV.
 - Run E2E tests on Linux with stable Rust and Docker.
+- Run custom CA HTTPS tests with stable Rust and MSRV on the build platforms.
 
 ## Development
 
@@ -51,6 +52,7 @@ We use [GitHub Actions](https://github.com/lusingander/stu/blob/master/.github/w
 - Build with `cargo build` and run all tests with `cargo test`.
   - E2E tests require a running Docker daemon (Docker 29.2+).
   - Run only unit tests with `cargo test --bin stu` or E2E tests with `cargo test --test terminal_e2e`.
+  - Run custom CA HTTPS tests with `cargo test --test ca_bundle_e2e`. These tests do not require Docker.
 
 ## License
 
